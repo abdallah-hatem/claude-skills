@@ -55,6 +55,7 @@ Traefik and Cloudflare. The rules carry to any Docker app behind a reverse proxy
 Templates (placeholders only; fill in and install with a systemd unit):
 [templates/panel-lock.sh](templates/panel-lock.sh) ·
 [templates/backup.sh](templates/backup.sh) ·
+[templates/daily-report.sh](templates/daily-report.sh) ·
 [templates/image-cache-cleanup.sh](templates/image-cache-cleanup.sh). Run them as
 `sudo bash <script>`.
 

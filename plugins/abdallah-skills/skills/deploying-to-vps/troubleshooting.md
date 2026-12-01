@@ -48,6 +48,9 @@
 | First image views slow on a new domain | Edge cache is per host | Warm from the sitemap |
 | `/_next/image` 400 "url parameter is not allowed" after a migration | Files landed outside the image allow-list paths | Move under the allowed prefix; update rows; re-save |
 | Backup service fails: "syntax error near newline" | Unquoted `<`/`>` in a sourced env file | Quote the value |
+| Nightly job failed and no alert came | `set -e` + `trap … ERR` without `-E`: the trap skips failures inside functions | `set -Eeuo pipefail`; test the alert with a failure inside a function |
+| Backup upload fails: `failed to resolve reference … rclone … connection reset` | The job's helper image was removed by unused-image cleanup; the re-pull hit a registry hiccup | Check the image exists and pull with retries before the job starts |
+| Script exits early on a check that found nothing | `grep` with no match exits 1 under `set -e`/`pipefail` | `{ grep … || true; }` |
 | `pg_dump` refuses the server | Client older than the server's major | `postgres:<server-major>-alpine` |
 | Restore test: "database system is shutting down" | Postgres image restarts once after initdb | Wait for the second "ready to accept connections" |
 | Scheduled task fails with `wget` | Image has `curl` only | Use `curl -fsS` |

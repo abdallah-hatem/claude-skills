@@ -1,17 +1,25 @@
 #!/bin/bash
 # Nightly backup: the app's Postgres database + Coolify (its DB and /data/coolify/source/.env),
-# uploaded to a private object-storage bucket, size-checked, with retention, and a failure email
-# sent through the app's own transactional-mail key.
+# uploaded to a private object-storage bucket, size-checked, with retention. On failure: a Telegram
+# message at once (optional, see TELEGRAM_ENV) and an email through the app's own transactional-mail
+# key as the fallback route.
 # Install: /usr/local/sbin/app-backup.sh, run by app-backup.service + app-backup.timer.
 # Credentials: /etc/app-backup.env (root, chmod 600), sourced below. QUOTE values that contain
 # spaces, < or > (ALERT_FROM="Server <sender-address>") or sourcing fails.
 #   R2_BACKUP_ACCESS_KEY_ID, R2_BACKUP_SECRET_ACCESS_KEY  key scoped to the backup bucket only
 #   R2_ENDPOINT                                           https://<account-id>.r2.cloudflarestorage.com
 #   R2_BACKUP_BUCKET, ALERT_TO, ALERT_FROM
+# Telegram (optional): TELEGRAM_ENV file with TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (root, 600),
+# shared with templates/daily-report.sh. Missing file = email only.
+# Test the alert once after install: a copy of this script with a step that fails INSIDE a function
+# (`broken() { false; }; broken`) and LOG pointed at /tmp must deliver both alerts.
 # Prove it works by restoring a downloaded dump into a throwaway Postgres (see services.md).
-set -euo pipefail
+# -E (errtrace) is required: without it the ERR trap does not fire for a failure inside a function
+# (rclone, …) and the job dies silently, with no alert.
+set -Eeuo pipefail
 
 ENV_FILE=/etc/app-backup.env
+TELEGRAM_ENV=/etc/app-report.env
 DIR=/var/backups/app
 APP_FILTER="name=<app-container-name-or-coolify-uuid>"
 DB_URL_VAR=DIRECT_URL              # the app's unpooled DB URL, read from the running container
@@ -34,9 +42,19 @@ app_container() { docker ps --filter "$APP_FILTER" --format '{{.Names}}' | head 
 
 alert() {
   local message="$1" container key
+  if [ -r "$TELEGRAM_ENV" ]; then
+    # shellcheck disable=SC1090
+    ( . "$TELEGRAM_ENV"
+      curl -sS -o /dev/null -w "alert telegram: %{http_code}\n" --max-time 30 \
+        "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+        --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+        --data-urlencode "text=❌ Backup FAILED on $(hostname)
+$message
+Log: $LOG" ) || echo "alert telegram: not sent"
+  fi
   container=$(app_container || true)
   key=$( [ -n "$container" ] && docker exec "$container" printenv "$MAIL_KEY_VAR" 2>/dev/null || true)
-  if [ -z "$key" ]; then echo "alert not sent (no mail key): $message"; return; fi
+  if [ -z "$key" ]; then echo "alert email not sent (no mail key): $message"; return; fi
   curl -s -o /dev/null -w "alert email: %{http_code}\n" -X POST https://api.resend.com/emails \
     -H "Authorization: Bearer $key" -H "Content-Type: application/json" \
     --data "$(printf '{"from":"%s","to":["%s"],"subject":"Backup FAILED on %s","text":"%s\\n\\nLog: %s"}' \
@@ -54,6 +72,20 @@ rclone() {
     -e RCLONE_CONFIG_R2_ENDPOINT="$R2_ENDPOINT" -e RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true \
     "$RCLONE_IMAGE" "$@"
 }
+
+# Helper images used only by this job get removed by the panel's unused-image cleanup, and one
+# registry hiccup on the re-pull would fail the night: check they are present, pull with retries.
+ensure_image() {
+  local image="$1" try
+  docker image inspect "$image" >/dev/null 2>&1 && return 0
+  for try in 1 2 3 4 5; do
+    docker pull -q "$image" && return 0
+    echo "pull $image failed (try $try), retrying in 30 s"; sleep 30
+  done
+  fail "could not pull $image"
+}
+ensure_image "$PG_IMAGE"
+ensure_image "$RCLONE_IMAGE"
 
 # 1. Application database
 container=$(app_container)

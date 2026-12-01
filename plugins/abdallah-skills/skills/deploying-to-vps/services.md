@@ -58,8 +58,14 @@ needs a nightly copy: **the database** and **the panel** (Coolify's DB + `/data/
 - Upload with the `rclone` Docker image to the private bucket; compare remote and local size.
 - **Retention:** keep N days in the bucket, fewer on disk; each run deletes only files older than N.
   Never "replace last night's" — one bad night would overwrite the only good copy.
-- **On failure, email** through the app's own mail key (read from the container), so there is no extra
-  service or account.
+- **On failure, alert at once on Telegram, and by email as the fallback route** (the app's own mail
+  key, read from the container). Each is best-effort, so one being down never hides the other.
+- **`set -Eeuo pipefail`, not `-euo`.** Without `-E` the ERR trap skips failures inside functions,
+  so a failed upload in `rclone()` ends the job with no alert at all. **Prove the alert fires** once
+  after install: a copy with a failing step inside a function and the log pointed at `/tmp`.
+- **Pull helper images with retries before starting.** Images only a nightly job uses (`rclone`,
+  `postgres:<major>-alpine`) get removed by the panel's unused-image cleanup; the next night must
+  re-pull, and one registry connection reset then fails the backup.
 - A sourced env file needs **quotes** around values with `<`, `>` or spaces
   (`ALERT_FROM="Server <sender-address>"`) or the service fails with "syntax error near newline".
 
@@ -97,5 +103,26 @@ Coolify restore = reinstall, restore its DB dump into `coolify-db`, put the `.en
 - **Metrics** (Coolify Sentinel) for CPU/memory/disk history.
 - Optional: error tracking (Sentry) — only on the owner's go.
 
-Don't over-build: one monitor, the panel alerts, the backup failure email, and a monthly look at disk
+Don't over-build: one monitor, the panel alerts, the backup failure alert, and a monthly look at disk
 and the cache hit ratio cover a single-server site.
+
+### Daily report (Telegram)
+
+When the owner wants to see what happened without opening anything:
+[templates/daily-report.sh](templates/daily-report.sh) on a systemd timer at the hour the owner
+picks, in their time zone (`OnCalendar=*-*-* 11:00:00 <Area/City>`, `Persistent=true`). One plain-text
+message: the app's last 24 h from the database (new leads, **new admin accounts flagged**, admin
+sign-ins with device, content added vs edited, the previous day's counters) and server health (the
+DB-touching health check, last backup result, disk, memory, stopped or unhealthy containers,
+pending restart).
+
+- Bot from @BotFather; the chat ID comes from `getUpdates` after the owner messages the bot once.
+  The token goes in a root-only env file on the server and the owner's local secrets, never git.
+- Give it `--print` that **never sends**, alerts included, or every test run messages the owner;
+  and `REPORT_HOURS=N` to test against real rows from earlier days. Compare its output with what a
+  hand query finds before switching the timer on.
+- Deletions can't be listed from `updated_at` (the row is gone); say so in the report's docs.
+- A script failure sends "report failed at line N"; no message at all means the server or
+  Telegram was unreachable.
+- Keep apostrophes out of a heredoc inside `$( … )`: macOS bash 3.2 misparses it (`bash -n` fails
+  locally while the server's bash 5 is fine).
