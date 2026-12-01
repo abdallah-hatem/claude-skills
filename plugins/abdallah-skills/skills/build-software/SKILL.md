@@ -271,6 +271,10 @@ Before the first task, set up what every later check depends on:
    expo@claude-plugins-official`; `building-mobile` loads its skills), EAS project and channels set up
    per `building-mobile` → [release.md](../building-mobile/release.md), and Maestro smoke flows that
    sign in as the seeded accounts ([testing.md](../building-mobile/testing.md)).
+7. **Error tracking (web apps)** — self-hosted GlitchTip through the Sentry SDKs, opt-in integrations
+   only, one shared privacy scrubber, a break-it-on-purpose debug page, and proof that it changes
+   nothing in the app (off, on, and with the tracker down). Every feature then follows its rules and
+   every review checks them: [monitoring.md](monitoring.md).
 
 Every task then happens on a `feature/<name>` branch cut from `dev` — or, when it depends on a task
 that isn't merged yet, from that task's branch. Backend tasks load

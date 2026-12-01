@@ -101,7 +101,8 @@ Coolify restore = reinstall, restore its DB dump into `coolify-db`, put the `.en
   The home page would keep answering from the edge cache while the server is down.
 - **Panel alert emails** (deploy failed, scheduled task failed, backup failed, disk, unreachable).
 - **Metrics** (Coolify Sentinel) for CPU/memory/disk history.
-- Optional: error tracking (Sentry) — only on the owner's go.
+- Error tracking: self-hosted GlitchTip next to the dev environment first, proven to change nothing in
+  the app — setup, SDK traps and rules in `build-software` → [monitoring.md](../build-software/monitoring.md).
 
 Don't over-build: one monitor, the panel alerts, the backup failure alert, and a monthly look at disk
 and the cache hit ratio cover a single-server site.
