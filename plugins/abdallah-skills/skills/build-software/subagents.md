@@ -146,6 +146,15 @@ A subagent starts with none of this conversation, so the brief has to stand alon
 - **Before any PR, merge the latest `origin/dev`** into the branch (`git fetch origin && git merge
   origin/dev`), resolve conflicts, re-run the checks. Other agents land work while a task runs; a
   branch that was current at the start is usually behind at the end.
+- **When tests run only on CI, the agent owns its CI result.** Before handing back, it waits for every
+  check on its final commit and fixes failures from CI's logs; a hand-back with jobs still pending is
+  not done. Background waits can be killed after a few minutes, so wait with a foreground loop run in
+  chunks under the 10-minute Bash timeout (`until [ "$(gh pr checks <n> --json state -q
+  '[.[]|select(.state=="IN_PROGRESS" or .state=="QUEUED" or .state=="PENDING")]|length')" = 0 ];
+  do sleep 30; done`), re-entered until it finishes. A project with CI-only tests should also have a
+  fast "changed tests" job — running only the test files the change adds or edits, in parallel with
+  the full suite and never as a `needs:` gate of a required job — so a mistake in a new test costs
+  minutes, not a full cycle.
 - **Long test runs:** a 10-minute timeout (`timeout: 600000`) on every e2e Bash call, never end the
   turn while a run is in progress, and `jest --forceExit` when it would otherwise hang.
 - **Docker:** start it if needed, never quit it — the main thread owns Docker while agents run.
