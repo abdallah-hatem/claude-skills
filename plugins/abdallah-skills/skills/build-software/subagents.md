@@ -155,6 +155,9 @@ A subagent starts with none of this conversation, so the brief has to stand alon
   fast "changed tests" job — running only the test files the change adds or edits, in parallel with
   the full suite and never as a `needs:` gate of a required job — so a mistake in a new test costs
   minutes, not a full cycle.
+- **Scratch files get names unique to the agent and task** (`pr-body-<task>.md`, not `pr-body.md`):
+  parallel agents may share one scratch folder, and a generic name lets one agent publish another's
+  text — a PR body overwritten with a sibling task's description.
 - **Long test runs:** a 10-minute timeout (`timeout: 600000`) on every e2e Bash call, never end the
   turn while a run is in progress, and `jest --forceExit` when it would otherwise hang.
 - **Docker:** start it if needed, never quit it — the main thread owns Docker while agents run.
