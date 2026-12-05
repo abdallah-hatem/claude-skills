@@ -348,6 +348,11 @@ errors — physical direction utilities, raw colours, native controls, hardcoded
 outside the API layer, and one feature importing another. Setup, what each rule catches, and adding
 it to an existing repo: [lint.md](lint.md).
 
+**Every checkable rule in this skill has a guard that fails CI** — lint, a static guard test, or a
+runtime check every smoke spec runs. Which guard enforces which rule, with reference snippets
+(translation keys exist, no raw key on screen, the computed cursor, checks at every page state):
+[guards.md](guards.md). A rule added to the repo's conventions gets its guard in the same PR.
+
 ## Before calling it done
 
 Search the change for a second copy: any JSX, hook or logic you wrote that already exists, or
@@ -416,6 +421,7 @@ pull-to-refresh, status bar colour. Test it on a real phone.
 
 - A commit with `lint` or `typecheck` failing, or an `eslint-disable` with no `-- reason`
 - An app without the house lint config
+- A checkable rule from this skill or the repo's conventions with no guard in CI ([guards.md](guards.md))
 - Raw `fetch()` against the API anywhere — use `apiFetch`
 - A token read in client code — they are `httpOnly` by design
 - An endpoint awaited directly in a client component — use `callApi`

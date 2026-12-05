@@ -146,6 +146,26 @@ gets one class, and the class decides both:
   a heading reads some text.
 - **The reviewer checks the classes on the plan**, so no task can be classed down to dodge its tests.
 
+## Rules are enforced, not remembered
+
+Every rule a machine can check — from the stack skills and from the repo's own docs — has a **guard**
+that fails required CI: a lint rule, a type, a static guard test, a runtime smoke check, an e2e
+assertion, a CI script, or a repo setting. Set up from the first commit, not after the first defect.
+
+- **A rule and its guard land in the same PR.** A rule no machine can judge is marked
+  `review only: <why>` in the conventions doc, beside the others' guard files.
+- **A new guard fixes the violations it finds.** What can't be fixed now is allow-listed per
+  occurrence with a reason, and the list only shrinks.
+- **Guards never change app behaviour** — they read code, config, or the running app.
+- **A guard must not be loose**: proven to fail, fails closed, never passes on an empty inventory,
+  matches by import or type rather than name, exact refusal status plus a positive control, runtime
+  checks at every state rather than only after `page.goto`.
+
+Kinds of guard, the loose-guard checklist, and the rules audit for an existing repo:
+[enforcement.md](enforcement.md). Each stack skill maps its rules to guards: `building-frontends` →
+[guards.md](../building-frontends/guards.md), `building-backends` →
+[guards.md](../building-backends/guards.md).
+
 ## Staying light
 
 A long run gets expensive because the conversation keeps growing and every turn re-sends it. Four
@@ -275,6 +295,8 @@ Before the first task, set up what every later check depends on:
    only, one shared privacy scrubber, a break-it-on-purpose debug page, and proof that it changes
    nothing in the app (off, on, and with the tracker down). Every feature then follows its rules and
    every review checks them: [monitoring.md](monitoring.md).
+8. **Guards** — the stack skills' guards beyond lint (`guards.md` in each), the PR-rule CI script, and
+   branch protection requiring every check on every protected branch: [enforcement.md](enforcement.md).
 
 Every task then happens on a `feature/<name>` branch cut from `dev` — or, when it depends on a task
 that isn't merged yet, from that task's branch. Backend tasks load
@@ -285,7 +307,7 @@ that isn't merged yet, from that task's branch. Backend tasks load
 - **`ui`** — component tests for the behavior, and the screen added to a smoke spec.
 - **`surface`** — no new tests; the screen's smoke screenshots are the check.
 
-One task, one commit. A `logic` task then gets the alignment review on its diff. Tasks run in
+A task that adds a rule adds its guard. One task, one commit. A `logic` task then gets the alignment review on its diff. Tasks run in
 subagents, in parallel waves wherever the plan's dependencies allow — see Staying light and Subagents.
 
 ### 7. Verify
@@ -304,6 +326,8 @@ subagents, in parallel waves wherever the plan's dependencies allow — see Stay
    default (logged) in an autonomous one. The worst-case toggle stays dev-only.
 7. **Changed motion gets a `review-animations` pass** before it ships; its blocks are fixed, not
    argued.
+8. **Every rule the change adds or touches is enforced** — its guard is in required CI and its own
+   test shows it failing on a violation — or is marked `review only: <why>` ([enforcement.md](enforcement.md)).
 
 Sign-in always happens inside the specs. Verification never waits on anyone typing a password into a
 login page.
@@ -389,6 +413,7 @@ Each reference file ends with the red flags for its own stage. These cut across 
 - A business change made in code before it is made in the doc
 - Backend and frontend built in parallel before the API contract exists
 - An app built or changed without the house lint config, or a task committed with `lint` or `typecheck` failing
+- A checkable rule with no guard in required CI, or a guard that passes when the rule is broken
 - Independent tasks built one at a time because no parallel check was run
 - Parallel tasks queuing for one shared test database, or a full e2e run per task instead of once per deploy
 - Frontend screens built before the design system exists — or, in a guided run, before the user picked it from three mockups

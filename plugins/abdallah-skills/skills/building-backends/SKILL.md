@@ -187,10 +187,16 @@ value imports outside repositories, `process.env` outside config, `$queryRawUnsa
 one domain importing another's repository. Setup, what each rule catches, and adding it to an existing
 repo: [lint.md](lint.md).
 
+**Every checkable rule in this skill has a guard that fails CI** — lint, a static test over the route,
+DTO or schema metadata, an e2e assertion, or a CI script over the diff. Which guard enforces which
+rule, with reference snippets (route inventory, cross-user isolation inventory, migration checks):
+[guards.md](guards.md). A rule added to the repo's conventions gets its guard in the same PR.
+
 ## Red flags
 
 **Lint** — a commit with `lint` or `typecheck` failing · an `eslint-disable` with no `-- reason` · an
-API without the house lint config.
+API without the house lint config · a checkable rule with no guard in CI ([guards.md](guards.md)) · an
+isolation test that accepts any 4xx or has no positive control.
 
 **Reuse** — the same calculation in two services · a helper written without searching `common/`
 and the other domains first · another domain's private helper copied or called · a util that

@@ -1,0 +1,122 @@
+# Enforcement — every checkable rule has a guard
+
+A rule that only lives in a doc is followed until the first deadline, the first new contributor, or
+the first agent that didn't read it. So every rule a machine can check gets a **guard**: something
+that fails CI when the rule is broken. The skills' rules and the repo's own conventions alike.
+
+## The rule
+
+1. **A rule and its guard land in the same PR.** Adding a rule to `CLAUDE.md`, a conventions doc, or
+   a skill's checklist adds the guard with it — never "after the first defect".
+2. **The guard fixes what it finds.** The PR that adds it fixes every existing violation. Only an
+   occurrence that can't be fixed now goes on an allow-list — per occurrence, with a reason (below).
+   The one bulk exception is the house lint config added to an existing repo: its baseline is frozen
+   per occurrence and only shrinks (each stack skill's `lint.md`).
+3. **Guards never change app behaviour.** A guard reads code, config or the running app; it adds no
+   runtime code path, flag or fallback to the product. Fixing a violation it found is a separate,
+   visible fix in the same PR.
+4. **Every rule has a status.** The repo's conventions doc says, next to each rule, the guard file that
+   enforces it — or `review only: <why a machine can't judge it>`. "Nobody wrote one yet" is not a
+   reason. Review-only rules are the reviewer's checklist.
+5. **Guards run in required CI.** In the checks every protected branch requires, and in the local
+   pre-push script that mirrors CI. A guard outside the required checks is a suggestion.
+
+## Kinds of guard
+
+Pick the cheapest one that sees the whole rule.
+
+| Kind | Use for | Examples |
+|---|---|---|
+| **Lint rule** | anything visible in one file's syntax | restricted imports/syntax/properties, a small local rule for class strings, `eslint-comments/require-description`, dependency boundaries |
+| **Type** | rules the compiler can carry | branded types (`ServerPage<T>`), exhaustive `Record<Key, …>` maps so a new key without a label fails `typecheck` |
+| **Static guard test** | rules that need the whole repo or real metadata | route inventories from decorator metadata, DTO metadata, schema parsing, locale key sets, "every X has a Y" |
+| **Dependency rules** | module walls | `dependency-cruiser`: allowed directions, no cycles, front-door-only imports |
+| **Runtime smoke check** | what only the rendered app shows | computed cursor, raw translation keys on screen, horizontal overflow, tap targets, overlay shift |
+| **E2E assertion** | behaviour behind the API | exact refusal status with a positive control, audit entries written, rate limits applied |
+| **CI script** | rules about the diff or the PR | applied migrations untouched, schema vs migrations, PR title/branch/body rules, promotion source branch, files only certain branches may edit |
+| **Repo settings** | rules about who merges what | branch protection required checks (every leg, on every protected branch), allowed merge methods, CODEOWNERS, no admin bypass on release branches |
+
+Repo settings drift silently: a CI job or a periodic script reads them back (`gh api
+repos/{o}/{r}/branches/{b}/protection`) and fails on a mismatch with the documented setup.
+
+## This skill's own rules
+
+One CI script (`scripts/check-pr-rules.mjs`, with its own tests) reads the PR event and the diff
+against the base:
+
+| Rule | Check |
+|---|---|
+| Branch names and conventional PR titles | regex on `head_ref` and the title |
+| Promotion is one way | a PR into the release branch comes only from the branch below it |
+| Only the merger edits `docs/BUILD_LOG.md` | fails when a feature/fix PR touches it |
+| Change notes are one new file each | under `docs/business/recent-changes/` only added files; its index file untouched |
+| A behaviour change updates the business doc | `review only` — whether a rule changed is a judgement; the alignment review checks it |
+| Required PR body parts (Log entry, test result, whatever the repo's docs require) | regex on the body, skipped for the branches exempt from each |
+| Secrets never committed | `*.local.md` and `.env*` ignored (`git check-ignore`), plus a secret scanner (gitleaks) |
+
+Merge methods (squash into `dev`, a merge commit into `production`) and "the release merge waits for
+the user" are repo settings: allowed merge methods per branch (a ruleset), a CODEOWNERS review, and
+no admin bypass on the release branch.
+
+## A guard must not be loose
+
+A guard that passes when the rule is broken is worse than none — it reads as coverage. Before it
+merges, every guard passes this list:
+
+- **Proven to fail.** The guard has its own test: a violating sample is reported, a clean sample is
+  not. Then add one real violation to the app and watch CI go red.
+- **Fails closed.** What it can't resolve is a finding, not a pass: a dynamic value, a non-literal
+  key, a computed class string, a file it can't parse.
+- **Never checks nothing.** It asserts its inventory is non-empty (routes found, files scanned, keys
+  loaded). A glob that matches nothing, or a scan that throws inside a `try`, must fail — a check
+  never swallows its own errors.
+- **Follows indirection.** Constants, variables, spreads, template strings, wrappers and re-exports —
+  or it fails closed on them. Matching only the literal form is how the second spelling slips by.
+- **Matches by import, type or AST — never by name.** "Classes named `*Repository`" misses the one
+  named otherwise; "extends the base repository" or "imported from the ORM" does not.
+- **Derives the inventory from the code.** Every route, controller, locale file, migration — read from
+  the source or metadata, never a hand-kept list that a new entry silently skips.
+- **Covers every app the rule covers.** A second frontend or package gets the same guard (shared, or a
+  copy a test keeps in step).
+- **Allow-lists per occurrence, with a reason.** Keyed to the file and the exact line text or symbol —
+  never a whole file. An entry that no longer matches anything fails, so the list only shrinks. An
+  `eslint-disable` is per line, names the rule, and has a `-- reason`.
+- **Markers are tied to real assertions.** A comment or tag claiming "this is tested" counts only when
+  the guard finds, next to it, the exact request and the exact assertion. A marker naming nothing
+  fails.
+- **Refusal tests check the real refusal.** Assert the exact status (a hidden row is `404`, not "any
+  4xx" — a `403` from a mistyped role never reaches the row check) and pair it with a **positive
+  control**: the same request as an allowed user succeeds. Without it, a wrong path or a broken
+  fixture passes.
+- **Runtime checks run at every state.** Not only after `page.goto`: after client navigation and
+  redirects, after a dialog, menu or popover opens, after rows arrive, and only once the page has
+  hydrated and the stream settled. Wire the check into the shared navigation helper or fixture so
+  every spec gets it without asking.
+
+## Adopting a repo — the rules audit
+
+Part of adopt mode's checks, and worth repeating on any repo whose rules grew faster than its guards.
+
+1. **Inventory** every rule: `CLAUDE.md`, conventions and architecture docs, learnings files, and the
+   stack skills in use. One row each.
+2. **Classify**: `enforced` (a file fails CI — name it), `partial` (say exactly what slips through),
+   `none`, or `review only` (say why). Read existing guards against the loose-guard list above — a
+   loose guard is `partial`.
+3. **Check the repo settings** the rules rely on: required checks per protected branch, merge methods,
+   admin bypass, CODEOWNERS.
+4. **Write the gaps as `chore/guards` tasks**, grouped by area, smallest first. Each closes its rows,
+   fixes the violations it finds, and updates the rule's status.
+5. **Record the audit** in `docs/specs/YYYY-MM-DD-rules-audit.md`; the conventions doc keeps the
+   live status per rule.
+
+## Red flags
+
+- A rule added to a doc with no guard and no `review only: <why>`
+- A guard added with existing violations allow-listed instead of fixed, or an allow-list keyed by file
+- A guard with no test proving it fails, or one that passes on an empty inventory
+- A refusal test that accepts any 4xx, or has no positive control
+- A runtime check that runs only after `page.goto`
+- A guard that matches identifier names or literals only, where an import, type or AST would do
+- A guard that adds code to the app to make itself pass
+- A guard that isn't in the required checks of every protected branch
+- An `eslint-disable` covering a whole file, or without a `-- reason`

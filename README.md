@@ -23,7 +23,7 @@ Restart the session afterwards; skills load at startup.
 | **capturing-corrections** | a correction worth recording so it doesn't have to be given twice |
 | **deploying-to-vercel** | deploying a Nest/Express/Next app, and the failures that look like nothing is wrong |
 | **deploying-to-vps** | self-hosting a web app on a VPS with Coolify/Docker behind Cloudflare — hardening, panel lock, proxy-aware app code, DNS moves that keep email, edge caching and purge, R2, email, backups proven by restore, monitoring, launch order |
-| **build-software** | `/build-software` only — a new app from idea to production, a feature added to an existing app, or an app built without it adopted first (its business and design docs written from the code as it is), run guided or fully autonomous, for web, mobile, or both. Business doc, edge-case tests, house lint rules, a design approval, parallel subagent waves, git flow with PRs into `dev` and `production`, preview and production deploys on Vercel, a self-hosted VPS or EAS, and test logins kept in a gitignored file |
+| **build-software** | `/build-software` only — a new app from idea to production, a feature added to an existing app, or an app built without it adopted first (its business and design docs written from the code as it is), run guided or fully autonomous, for web, mobile, or both. Business doc, edge-case tests, house lint rules, every checkable rule enforced by a guard in required CI (with a loose-guard checklist and a rules audit for adopted repos), a design approval, parallel subagent waves, git flow with PRs into `dev` and `production`, preview and production deploys on Vercel, a self-hosted VPS or EAS, and test logins kept in a gitignored file |
 
 Each keeps `SKILL.md` as a scannable contract and pushes detail into sibling files that load
 only when they're relevant.
@@ -31,12 +31,14 @@ only when they're relevant.
 **building-frontends** — Next.js · TypeScript · Tailwind · shadcn/ui · Zustand ·
 react-hook-form + zod. Reusability contract, logical-property RTL, skeletons over spinners,
 a CSS-only scrollbar, and the form rules (required asterisk, placeholder *and* label, the
-16px iOS-Safari zoom fix). A verified ESLint config turns the mechanical rules into errors.
+16px iOS-Safari zoom fix). A verified ESLint config turns the mechanical rules into errors, and `guards.md` maps every
+other checkable rule to the static test or runtime smoke check that fails CI.
 
 **building-backends** — NestJS · Prisma · Passport-JWT · class-validator · Jest.
 Controller → service → repository, a single response envelope with a matching exception
 filter, DTO conventions, RLS multi-tenancy, Docker for local/test/prod, a two-tier
-testing setup, and a verified ESLint config for the layering rules.
+testing setup, and a verified ESLint config for the layering rules; `guards.md` maps the rest to
+route-inventory tests, an isolation inventory, and migration checks in CI.
 
 **building-mobile** — Expo · expo-router · NativeWind · React Native Reusables · React Query ·
 react-hook-form + zod. The kit first and no raw React Native controls (lint-enforced), feature folders,

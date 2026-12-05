@@ -73,6 +73,12 @@ What `SKILL.md` stage 6 sets up before the first task, applied to the repo as it
 5. **Smoke specs** — sign in as each seeded role and walk the main flows from the business doc, so
    the first feature has something to break against ([verification.md](verification.md); Maestro
    flows for an app, [building-mobile/testing.md](../building-mobile/testing.md)).
+6. **Rules audit** — every rule in the repo's docs and the stack skills, classed enforced / partial /
+   none / review only, with the repo settings read back; the gaps become `chore/guards` tasks
+   ([enforcement.md](enforcement.md#adopting-a-repo--the-rules-audit)).
+
+The audit is a check, like lint: the guards it leads to fix violations in their own `chore/guards`
+PRs after adopt, never in the adopt commits.
 
 ## 5. Hand over
 
