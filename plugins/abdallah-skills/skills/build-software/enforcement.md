@@ -88,6 +88,13 @@ merges, every guard passes this list:
   4xx" — a `403` from a mistyped role never reaches the row check) and pair it with a **positive
   control**: the same request as an allowed user succeeds. Without it, a wrong path or a broken
   fixture passes.
+- **Runs green where it runs, on every event.** A check run on PRs also runs on the push that
+  merges them; prove it on both. On CI, a script must not shallow-fetch the branch being tested — a
+  `--depth=1` fetch of the pushed branch is HEAD itself and cuts it off from its parents, so the next
+  check finds no base. On a push, the base is HEAD's first parent. Test the checks in the order CI
+  runs them, in a checkout as shallow as CI's.
+- **The base branch's own CI is watched.** After merges, read the CI run on the base branch itself,
+  not only each PR's: a check that fails only on push stays red unseen while every PR is green.
 - **Runtime checks run at every state.** Not only after `page.goto`: after client navigation and
   redirects, after a dialog, menu or popover opens, after rows arrive, and only once the page has
   hydrated and the stream settled. Wire the check into the shared navigation helper or fixture so
