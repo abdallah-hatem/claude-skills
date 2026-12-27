@@ -148,10 +148,21 @@ gets one class, and the class decides both:
 
 ## Rules are enforced, not remembered
 
+**Every rule in these skills is followed, and followed because something stops the work when it is
+broken** — not because the agent read it. A rule that depends on being remembered will be broken: by a
+long session, a new session, or a subagent whose brief left it out.
+
 Every rule a machine can check — from the stack skills and from the repo's own docs — has a **guard**
 that fails required CI: a lint rule, a type, a static guard test, a runtime smoke check, an e2e
 assertion, a CI script, or a repo setting. Set up from the first commit, not after the first defect.
 
+**Rules about what the agent does get a lock.** CI sees the code, never the commands that made it: where
+tests may run, which accounts and databases may be touched, what is never deleted. Those are refused
+before they run by a `PreToolUse` hook, which binds subagents too:
+[enforcement.md](enforcement.md#rules-about-what-the-agent-does).
+
+- **A correction from the user is a rule.** Its guard or lock is built in the same turn. "I saved it as a
+  rule" is not an answer to a rule that was broken.
 - **A rule and its guard land in the same PR.** A rule no machine can judge is marked
   `review only: <why>` in the conventions doc, beside the others' guard files.
 - **A new guard fixes the violations it finds.** What can't be fixed now is allow-listed per
@@ -164,7 +175,9 @@ assertion, a CI script, or a repo setting. Set up from the first commit, not aft
 Kinds of guard, the loose-guard checklist, and the rules audit for an existing repo:
 [enforcement.md](enforcement.md). Each stack skill maps its rules to guards: `building-frontends` →
 [guards.md](../building-frontends/guards.md), `building-backends` →
-[guards.md](../building-backends/guards.md).
+[guards.md](../building-backends/guards.md), `building-mobile` and `designing-mobile` →
+[guards.md](../building-mobile/guards.md), `deploying-to-vps` and `deploying-to-vercel` →
+[guards.md](../deploying-to-vps/guards.md).
 
 ## Staying light
 
@@ -297,6 +310,7 @@ Before the first task, set up what every later check depends on:
    every review checks them: [monitoring.md](monitoring.md).
 8. **Guards** — the stack skills' guards beyond lint (`guards.md` in each), the PR-rule CI script, and
    branch protection requiring every check on every protected branch: [enforcement.md](enforcement.md).
+   The user's rules about commands, accounts and data go in the lock before the first agent is dispatched.
 
 Every task then happens on a `feature/<name>` branch cut from `dev` — or, when it depends on a task
 that isn't merged yet, from that task's branch. Backend tasks load
@@ -414,6 +428,7 @@ Each reference file ends with the red flags for its own stage. These cut across 
 - Backend and frontend built in parallel before the API contract exists
 - An app built or changed without the house lint config, or a task committed with `lint` or `typecheck` failing
 - A checkable rule with no guard in required CI, or a guard that passes when the rule is broken
+- A rule the user stated twice, or a broken rule answered with a note, a memory or a longer brief instead of a lock
 - Independent tasks built one at a time because no parallel check was run
 - Parallel tasks queuing for one shared test database, or a full e2e run per task instead of once per deploy
 - Frontend screens built before the design system exists — or, in a guided run, before the user picked it from three mockups

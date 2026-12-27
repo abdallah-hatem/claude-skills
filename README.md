@@ -28,6 +28,13 @@ Restart the session afterwards; skills load at startup.
 Each keeps `SKILL.md` as a scannable contract and pushes detail into sibling files that load
 only when they're relevant.
 
+**The rules are enforced, not remembered.** Every skill links a `guards.md` that says what catches each of its
+rules: lint, a test, a CI script, a check after the release, or — for what the agent itself does — a lock, a
+`PreToolUse` hook that refuses the command before it runs, in subagents too
+([how to build one](plugins/abdallah-skills/skills/build-software/enforcement.md#rules-about-what-the-agent-does)).
+`scripts/check-skills.mjs` fails this repo's own CI when a skill names nothing that enforces it, a row of a map is
+unfinished, or a link leads nowhere.
+
 **building-frontends** — Next.js · TypeScript · Tailwind · shadcn/ui · Zustand ·
 react-hook-form + zod. Reusability contract, logical-property RTL, skeletons over spinners,
 a CSS-only scrollbar, and the form rules (required asterisk, placeholder *and* label, the

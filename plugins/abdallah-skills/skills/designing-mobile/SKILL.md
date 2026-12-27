@@ -127,6 +127,11 @@ A consistent app is built from few parts, each styled once.
 The lint rules in `building-mobile` enforce the mechanical part — no raw controls outside
 `src/ui/`, no hex colours or raw pixel values in screens. This section is the judgement part.
 
+**Every checkable rule in this skill has a guard that fails CI**: contrast of every token pair, no stock icon
+package, one haptics and one motion file, no `allowFontScaling={false}`. The map, shared with
+`building-mobile`: [guards.md](../building-mobile/guards.md). What a machine can't see is judged on
+screenshots by the `ui-auditor` agent, not left to memory.
+
 ## Colour and type
 
 **Colour roles, not colours.** Tokens are semantic — `background`, `foreground`, `card`,

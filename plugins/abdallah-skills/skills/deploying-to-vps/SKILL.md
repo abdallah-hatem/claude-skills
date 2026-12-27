@@ -78,6 +78,10 @@ Templates (placeholders only; fill in and install with a systemd unit):
 
 The full symptom → cause → fix table: [troubleshooting.md](troubleshooting.md).
 
+**Every checkable rule in this skill is checked by a script, not remembered** — a check after every release, a
+nightly one on the server, or the lock that refuses the command. Which one enforces which rule:
+[guards.md](guards.md).
+
 ## Working with Claude on a server
 
 - **Secrets never pass through a web form typed by Claude.** Claude writes values into a local

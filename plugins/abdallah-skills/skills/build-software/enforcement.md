@@ -20,6 +20,9 @@ that fails CI when the rule is broken. The skills' rules and the repo's own conv
    reason. Review-only rules are the reviewer's checklist.
 5. **Guards run in required CI.** In the checks every protected branch requires, and in the local
    pre-push script that mirrors CI. A guard outside the required checks is a suggestion.
+6. **What CI can't see gets a lock.** A rule about what the agent does — a command, a tool, an account, a
+   database — is refused before it happens, by a hook. See
+   [Rules about what the agent does](#rules-about-what-the-agent-does).
 
 ## Kinds of guard
 
@@ -34,10 +37,52 @@ Pick the cheapest one that sees the whole rule.
 | **Runtime smoke check** | what only the rendered app shows | computed cursor, raw translation keys on screen, horizontal overflow, tap targets, overlay shift |
 | **E2E assertion** | behaviour behind the API | exact refusal status with a positive control, audit entries written, rate limits applied |
 | **CI script** | rules about the diff or the PR | applied migrations untouched, schema vs migrations, PR title/branch/body rules, promotion source branch, files only certain branches may edit |
+| **Agent lock** | what the agent runs or touches — nothing in the diff shows it | a `PreToolUse` hook that refuses the command, plus the tool itself refusing to start (a test config that throws outside CI) |
 | **Repo settings** | rules about who merges what | branch protection required checks (every leg, on every protected branch), allowed merge methods, CODEOWNERS, no admin bypass on release branches |
 
 Repo settings drift silently: a CI job or a periodic script reads them back (`gh api
 repos/{o}/{r}/branches/{b}/protection`) and fails on a mismatch with the documented setup.
+
+## Rules about what the agent does
+
+"Browser tests run on CI only", "never commit as the old account", "never empty that database", "ask which
+browser is mine first". A diff never shows these being broken, so no CI check can catch them, and a note in
+memory or in a subagent's brief is missed sooner or later. They get a **lock**: a `PreToolUse` hook in the
+user's `~/.claude/settings.json`, which the harness runs before every tool call, in the main session and in
+every subagent.
+
+```json
+{ "hooks": { "PreToolUse": [{
+  "matcher": "Bash|Monitor|Edit|Write|mcp__terminal__.*",
+  "hooks": [{ "type": "command", "command": "/usr/bin/python3 ~/.claude/hooks/rules-lock.py", "timeout": 20, "onFailure": "block" }]
+}] } }
+```
+
+The script reads `{tool_name, tool_input, cwd}` from stdin and prints nothing to let the step through, or:
+
+```json
+{ "hookSpecificOutput": { "hookEventName": "PreToolUse", "permissionDecision": "deny",
+  "permissionDecisionReason": "Browser tests run on CI only. Push the branch and read the result there." } }
+```
+
+- **Only certainties.** A rule a script can decide without guessing. What needs judgement stays a note: a lock
+  that refuses ordinary work gets switched off, and then it protects nothing.
+- **Every refusal says what to do instead**, or the agent looks for another way to do the same thing.
+- **Read the command, don't search the text.** Split it the way a shell does. `echo "playwright test"`, a commit
+  message and a heredoc that mention the command go through; `bash -c "…"`, `$(…)`, a shell script, `npm run x`
+  resolved from `package.json`, `nice`/`env`/`timeout` in front, a variable or a loop holding it do not.
+- **Its test file tries to get past it**, one case per spelling, beside a list of ordinary commands that must go
+  through. Every false refusal or bypass found later becomes a case.
+- **Fails closed.** `"onFailure": "block"`, and an error inside the script refuses that one step with its reason.
+- **It protects itself.** Edits to the script, its state and its line in the settings are refused. Only the user
+  opens it: a phrase typed in chat, read by a `UserPromptSubmit` hook, for a few minutes in that session only.
+- **Prove it fires**: run a harmless command that breaks the rule and see it refused, in the main session **and in
+  a subagent**.
+- **A second wall where the tool allows one.** The test config throws unless `CI` is set; the database's role may
+  not drop; the branch is protected. A lock reads commands, and a new spelling can slip by. The tool can't.
+
+What still can't be locked — tone, taste, when to ask, whether a design is good — is said out loud, not
+presented as covered.
 
 ## This skill's own rules
 
@@ -104,9 +149,9 @@ merges, every guard passes this list:
 
 Part of adopt mode's checks, and worth repeating on any repo whose rules grew faster than its guards.
 
-1. **Inventory** every rule: `CLAUDE.md`, conventions and architecture docs, learnings files, and the
+1. **Inventory** every rule: `CLAUDE.md`, conventions and architecture docs, learnings files, memory, and the
    stack skills in use. One row each.
-2. **Classify**: `enforced` (a file fails CI — name it), `partial` (say exactly what slips through),
+2. **Classify**: `enforced` (a file fails CI, or the lock refuses it — name it), `partial` (say exactly what slips through),
    `none`, or `review only` (say why). Read existing guards against the loose-guard list above — a
    loose guard is `partial`.
 3. **Check the repo settings** the rules rely on: required checks per protected branch, merge methods,
@@ -119,6 +164,8 @@ Part of adopt mode's checks, and worth repeating on any repo whose rules grew fa
 ## Red flags
 
 - A rule added to a doc with no guard and no `review only: <why>`
+- A rule about commands, accounts or data that lives only in a doc, a memory or a subagent's brief
+- A lock that matches words anywhere in the command, was never seen refusing in a subagent, or that the agent can edit
 - A guard added with existing violations allow-listed instead of fixed, or an allow-list keyed by file
 - A guard with no test proving it fails, or one that passes on an empty inventory
 - A refusal test that accepts any 4xx, or has no positive control

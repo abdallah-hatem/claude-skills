@@ -283,6 +283,9 @@ machine's working tree.
 | Local disk writes | Gone on next deploy | Object storage behind an adapter interface |
 | Vercel CLI in a git worktree | No project link: `vercel env pull`/`env ls`/`ls` fail, and a `set -e` script exits with no output | Copy `.vercel/project.json` from the main checkout into the same app folder |
 
+**Every checkable rule in this skill is checked by a script, not remembered** — in CI before the deploy, or
+against the deployed URL after it. Which one enforces which rule: [guards.md](../deploying-to-vps/guards.md#vercel).
+
 ## Common Mistakes
 
 - **Believing the dashboard.** Ready means compiled. Always hit a real endpoint before

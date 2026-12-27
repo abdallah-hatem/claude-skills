@@ -78,6 +78,19 @@ Read the existing file first, then:
 
 Only a genuinely new rule gets a new line.
 
+## Then make it hold
+
+A line in `LEARNINGS.md` is a note, and a note can be missed: by a long session, or by a subagent that never
+saw it. So for each rule recorded, ask **can a machine tell when this is broken?**
+
+- **Yes, from the code** — a lint rule, a guard test or a CI script, in the same turn.
+- **Yes, from the command or the tool call** — a line in the lock, the `PreToolUse` hook that refuses the step.
+  How to write one that isn't loose: `build-software` →
+  [enforcement.md](../build-software/enforcement.md#rules-about-what-the-agent-does).
+- **No, it takes judgement** — the note is all there is. Say so when reporting it.
+
+**A rule given twice is never answered with a note.** The first note already failed; build the guard now.
+
 ## After writing
 
 Tell the user in one line what was recorded and in which file — **global** or **this project**.
@@ -86,6 +99,8 @@ They may want it worded differently or filed in the other one, and this is the m
 
 ## Red flags
 
+- A rule the user had to repeat, recorded again and still enforced by nothing
+- "I saved it as a rule" said about a rule a hook, a lint rule or a test could have enforced
 - Appending without reading the file first
 - A rule about the user written to a project file — every other repo will repeat the mistake
 - A rule about one codebase written to the global file

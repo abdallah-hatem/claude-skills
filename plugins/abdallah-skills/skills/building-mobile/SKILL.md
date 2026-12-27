@@ -322,6 +322,10 @@ into errors:
 
 Setup, what each rule catches, and adding it to an existing app: [lint.md](lint.md).
 
+**Every checkable rule in this skill has a guard that fails CI** — lint, a static guard test, a component
+test or a Maestro assertion. Which guard enforces which rule: [guards.md](guards.md). A rule added to the
+repo's conventions gets its guard in the same PR.
+
 ## Testing
 
 jest-expo + React Native Testing Library for behavior, Maestro flows as smoke specs, simulator
