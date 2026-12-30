@@ -94,16 +94,17 @@ export function useSearchDraft(field: AddressField, restMs = 300) {
     };
     const timer = setTimeout(send, restMs);
     // A result opened before typing rests: send first, so Back finds the search, and nothing is written after leaving.
+    // On the click, not on the press before it: a list that changes between the two moves the row, and the tap is lost.
     const now = (e: Event) => {
       if (e instanceof KeyboardEvent && e.key !== 'Enter') return;
       clearTimeout(timer);
       send();
     };
-    document.addEventListener('pointerdown', now, true);
+    document.addEventListener('click', now, true);
     document.addEventListener('keydown', now, true);
     return () => {
       clearTimeout(timer);
-      document.removeEventListener('pointerdown', now, true);
+      document.removeEventListener('click', now, true);
       document.removeEventListener('keydown', now, true);
     };
   }, [draft, sent, restMs]);
