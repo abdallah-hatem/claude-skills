@@ -6,7 +6,7 @@ const RULE = 'local/list-state-in-address';
 const eslint = new ESLint({
   cwd: import.meta.dirname,
   // These snippets are not files, so the type-aware rules have no project to read; the rule under test needs none.
-  overrideConfig: { files: ['src/features/**'], languageOptions: { parserOptions: { projectService: false } }, rules: {
+  overrideConfig: { files: ['src/features/**', 'src/components/ui/combobox.tsx'], languageOptions: { parserOptions: { projectService: false } }, rules: {
     '@typescript-eslint/no-floating-promises': 'off', '@typescript-eslint/no-misused-promises': 'off',
   } },
 });
