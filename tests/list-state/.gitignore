@@ -1,0 +1,9 @@
+node_modules
+.next
+next-env.d.ts
+test-results
+*.tsbuildinfo
+# copied from the skill by take.mjs
+/eslint.config.mjs
+/src/lib
+/e2e/support/expect-list-kept.ts

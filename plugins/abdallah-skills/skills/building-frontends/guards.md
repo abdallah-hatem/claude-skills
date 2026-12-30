@@ -28,6 +28,7 @@ source. **Runtime** = a check in the shared Playwright helper, so every smoke sp
 | Motion: no `transition-all`, no `ease-in`, ≤ 300ms | Lint | class strings; reduced motion stays review |
 | Pointer cursor on everything clickable, nowhere else | Static + Runtime | a base CSS rule (a test keeps it in `globals.css`), and the computed-cursor check below |
 | List controls never move the viewport | Lint | `router.push/replace` or `<Link>` with a `?…` href must pass `scroll: false` |
+| What narrows a screen lives in its address | Type + Lint + Runtime | the shared search, filter, sort, date, tab and page controls take an `AddressField`, which only [address-state.ts](address-state.ts) can make; `local/list-state-in-address` refuses `useState`/`useReducer` holding a `search`, `…Filter`, `sort…`, `period`, `…Range`, `page`, `tab`; [expect-list-kept.ts](expect-list-kept.ts) on every list screen (below) |
 | No client-side paging, search, sort or totals | Type + Lint | fetched lists typed as a branded `ServerPage<T>`; lint bans `.filter`/`.slice`/`.sort`/`.toSorted`/`.reduce`/`localeCompare` on that type (typed lint), not on variable names |
 | Pickers over records search the server | Type + Lint | the shared picker takes exactly one source — a server search or a fixed list — as a discriminated prop (both or neither is a type error); a typed lint rule fails a fixed list built from API record types, following consts, `.map`, `useMemo` (block bodies too), helpers, `Pick`/`Omit`, `Object.values/entries`. Opening it with an empty search shows the first page, so short lists need no typing. It can't see options built in state, a hook or a server page and passed down already typed as options — review checks those |
 | `fetch` only in the API layer; no feature imports another | Lint | house config |
@@ -39,6 +40,7 @@ source. **Runtime** = a check in the shared Playwright helper, so every smoke sp
 | No horizontal overflow; tap targets ≥ 44px | Runtime | on every screen of the screen inventory, in the phone run — not a hand-picked few |
 | Skeleton has its screen's shape | Runtime | compare skeleton and loaded boxes within a tolerance, for every route with a loading state; a static test that every loading file is in that list |
 | Signed-in UI at first paint; auth routing | E2E + unit | scripts blocked, reload, assert the account card and role controls; one middleware test per routing rule |
+| Every rule names its guard, or why it has none | CI | [one bold line per rule](../build-software/enforcement.md#the-rule); a script reads them from the conventions doc and fails on one nobody spoke for |
 | `eslint-disable` has a reason | Lint | `@eslint-community/eslint-comments/require-description`, `no-unlimited-disable` |
 | Prose fields are a textarea; money columns sized for the largest figure; the icon set looks right | **Review only** | judgement — `break-ui` and the `ui-auditor` cover what they can |
 
@@ -128,6 +130,29 @@ export function scanCursors(): string[] {
 Extend it the way the real one must: also flag elements with a framework click handler (React
 keeps props on a `__reactProps$…` key), and the reverse — a `pointer` that starts on something with
 no clickable ancestor.
+
+### A list keeps what narrows it (runtime)
+
+Copy [expect-list-kept.ts](expect-list-kept.ts) to `e2e/support/`. It narrows the list, then expects the
+same address and the same rows after a refresh and after opening a record and coming back, by the
+browser's Back and by the page's own. A filter that changes nothing fails too: any screen "keeps" that.
+
+```ts
+// e2e/lists.spec.ts — every screen that shows a list control has an entry
+const LISTS: Record<string, (page: Page) => ListScreen> = {
+  'app/orders/page.tsx': (page) => ({
+    rows: page.getByTestId('order-row'),
+    narrow: async () => {
+      await page.getByRole('searchbox').fill('cairo');
+      await page.getByRole('button', { name: 'Unpaid' }).click();
+    },
+    back: page.getByTestId('back-link'),
+  }),
+};
+```
+
+A static test keeps the inventory whole: every page that renders a shared list control, itself or
+through a feature component, is a key of `LISTS`, and finding no page at all fails.
 
 ### Run runtime checks at every state
 

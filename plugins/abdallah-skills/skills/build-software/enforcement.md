@@ -18,9 +18,14 @@ that fails CI when the rule is broken. The skills' rules and the repo's own conv
 4. **Every rule has a status.** The repo's conventions doc says, next to each rule, the guard file that
    enforces it — or `review only: <why a machine can't judge it>`. "Nobody wrote one yet" is not a
    reason. Review-only rules are the reviewer's checklist.
-5. **Guards run in required CI.** In the checks every protected branch requires, and in the local
+5. **One rule, one bold line.** A rule tucked into another rule's sentence gets no guard, because
+   nobody counts it: "filter state lives in the URL" sat inside a bullet about the API's paging, and an
+   app that followed the skill shipped a list that forgot its filters. A script reads the bold rules from
+   the conventions doc and fails on one with neither a guard nor a reason. Rules from before the script
+   are frozen as they are, on a list that only shrinks.
+6. **Guards run in required CI.** In the checks every protected branch requires, and in the local
    pre-push script that mirrors CI. A guard outside the required checks is a suggestion.
-6. **What CI can't see gets a lock.** A rule about what the agent does — a command, a tool, an account, a
+7. **What CI can't see gets a lock.** A rule about what the agent does — a command, a tool, an account, a
    database — is refused before it happens, by a hook. See
    [Rules about what the agent does](#rules-about-what-the-agent-does).
 

@@ -113,6 +113,34 @@ no server render fires for view-state switches, and the new section starts near 
   skeletoned as the folded bar. Changing a default state (open/closed, which tab, how many
   rows show) means changing the skeleton in the same change, with a test that pins its shape.
 
+## What narrows a screen lives in its address
+
+The search, each filter, the sort, the dates, the open tab and the page. Copy
+[address-state.ts](address-state.ts) to `src/lib/` and use it on every screen, a filter inside a
+settings tab included; a second private copy is how one screen ends up forgetting what the others keep.
+
+```tsx
+const address = useAddressState();
+const search = address.text('q');
+const status = address.oneOf('status', ['all', 'paid', 'unpaid'], 'all');
+const { data } = useOrders({ q: search.value, status: status.value, page: address.page().value });
+
+<SearchBox field={search} />
+<FilterSelect field={status} options={…} />
+<ClearFilters count={[search, status].filter((f) => f.narrows).length} onClear={() => address.clear(search, status)} />
+```
+
+- **The shared controls take a field, never a value and a setter.** `field: AddressField` on the search
+  box, filter, sort, dates, tabs and pagination. Only the hook can make one, so `useState` is a type
+  error, whatever the variable is called.
+- **A value the screen does not offer is no value.** `?status=gone` opens the list as usual; it never
+  empties it and never counts as a filter.
+- **The record's own Back link carries the list's address**, so leaving it, saved or not, returns to
+  the same narrowed list. The browser's Back does it by itself.
+
+An app that already has lists: add the hook, change the shared controls to take a field, and let the
+type errors and the lint rule name every screen to move.
+
 ## Every filtered list can clear its filters in one click
 
 A list with a search box or filters shows a **"Clear filters"** action whenever at least one is

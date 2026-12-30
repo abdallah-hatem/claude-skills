@@ -33,7 +33,9 @@ rules: lint, a test, a CI script, a check after the release, or — for what the
 `PreToolUse` hook that refuses the command before it runs, in subagents too
 ([how to build one](plugins/abdallah-skills/skills/build-software/enforcement.md#rules-about-what-the-agent-does)).
 `scripts/check-skills.mjs` fails this repo's own CI when a skill names nothing that enforces it, a row of a map is
-unfinished, or a link leads nowhere.
+unfinished, a link leads nowhere, or a new rule has no guard: `scripts/rules.json` says, for every rule, which guard
+holds it or why only a person can judge it. `tests/list-state` runs one rule's guards against a small Next.js app, on a
+screen that follows the rule and on one that breaks it.
 
 **building-frontends** — Next.js · TypeScript · Tailwind · shadcn/ui · Zustand ·
 react-hook-form + zod. Reusability contract, logical-property RTL, skeletons over spinners,

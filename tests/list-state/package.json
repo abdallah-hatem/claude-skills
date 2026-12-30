@@ -1,0 +1,31 @@
+{
+  "name": "list-state-check",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "take": "node take.mjs",
+    "typecheck": "next typegen && tsc --noEmit",
+    "guards": "node --test guards.test.mjs",
+    "build": "next build",
+    "start": "next start -p 4870",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "next": "16.3.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.18",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.3.1",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-import-resolver-typescript": "4.4.5",
+    "eslint-plugin-boundaries": "7.2.0",
+    "eslint-plugin-i18next": "6.1.5",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.70.0"
+  }
+}

@@ -21,6 +21,8 @@ const TESTS = [
 const CONFIGS = ["*.config.{js,mjs,cjs,ts,mts}", "**/*.config.{js,mjs,cjs,ts,mts}"];
 const UI_KIT = ["src/components/ui/**"];
 const API_LAYER = ["src/lib/**"];
+// State inside an overlay ends when it closes, so it does not belong in the address.
+const OVERLAYS = ["**/*{dialog,modal,sheet,drawer,picker,combobox,Dialog,Modal,Sheet,Drawer,Picker,Combobox}*.{ts,tsx,js,jsx}"];
 
 // ---------------------------------------------------------------------------
 // Class-string helpers (shared by the Tailwind rules)
@@ -145,9 +147,35 @@ const COLOR_PREFIX =
 const PALETTE_RE = new RegExp(`^(?:${COLOR_PREFIX})-(?:${PALETTE})(?:-\\d{2,3})?(?:/(?:\\d{1,3}|\\[[^\\]]+\\]))?$`);
 const HEX_RE = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z])/;
 
+// State that narrows a screen, by the names it is given: search, statusFilter, sortBy, dateRange, activeTab, page…
+const NARROWS =
+  /^(?:q|search|query|filters?|sort|period|range|dates|page|tab|from|to)$|(?:Search|Query|Filters?|Sort|Period|Range|Page|Tab)$|^(?:search|query|filter|sort|page|date|tab)(?:Term|Text|Value|Values|State|By|Key|Order|Dir|Direction|Status|Category|Type|Size|Index|Number|From|To)$/;
+
 const localPlugin = {
   meta: { name: "local" },
   rules: {
+    "list-state-in-address": {
+      meta: {
+        type: "problem",
+        docs: { description: "A screen's search, filters, sort, dates, tab and page live in its address, never in component state." },
+        messages: {
+          memory:
+            "'{{name}}' is kept in {{hook}}, so a refresh, Back or a shared link loses it. Keep it in the address: useAddressState() (@/lib/address-state).",
+        },
+        schema: [],
+      },
+      create(context) {
+        return {
+          VariableDeclarator(node) {
+            if (node.init?.type !== "CallExpression" || node.id.type !== "ArrayPattern") return;
+            const hook = calleeName(node.init.callee);
+            const state = node.id.elements[0];
+            if (!["useState", "useReducer"].includes(hook) || state?.type !== "Identifier") return;
+            if (NARROWS.test(state.name)) context.report({ node: state, messageId: "memory", data: { name: state.name, hook } });
+          },
+        };
+      },
+    },
     "no-physical-direction": {
       meta: {
         type: "problem",
@@ -310,7 +338,15 @@ export default defineConfig([
     rules: { "no-restricted-syntax": ["error", ...nativeControlSelectors] },
   },
 
-  // 7. fetch() only in the API layer (src/lib/)
+  // 7. What narrows a screen lives in its address (outside the ui kit and overlays)
+  {
+    files: SOURCE,
+    ignores: [...UI_KIT, ...OVERLAYS, ...TESTS],
+    plugins: { local: localPlugin },
+    rules: { "local/list-state-in-address": "error" },
+  },
+
+  // 8. fetch() only in the API layer (src/lib/)
   {
     files: SOURCE,
     ignores: API_LAYER,
@@ -328,7 +364,7 @@ export default defineConfig([
     },
   },
 
-  // 8. Feature boundaries: src/features/<a> may not import src/features/<b>
+  // 9. Feature boundaries: src/features/<a> may not import src/features/<b>
   {
     files: ["src/**/*.{ts,tsx,js,jsx}"],
     plugins: { boundaries },
@@ -365,6 +401,6 @@ export default defineConfig([
     },
   },
 
-  // 9. Prettier last — turns off stylistic rules that conflict with Prettier
+  // 10. Prettier last — turns off stylistic rules that conflict with Prettier
   prettier,
 ]);

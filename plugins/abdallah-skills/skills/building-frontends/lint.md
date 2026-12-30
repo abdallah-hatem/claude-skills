@@ -21,7 +21,7 @@ npm i -D eslint@9 eslint-config-next typescript-eslint eslint-plugin-i18next esl
   `typescript` to it rather than taking the newest release.
 
 **The folders are constants at the top of the config** — `UI_KIT` (`src/components/ui/**`),
-`API_LAYER` (`src/lib/**`), and the `src/features/*` element. When a repo keeps them elsewhere, change
+`API_LAYER` (`src/lib/**`), `OVERLAYS`, and the `src/features/*` element. When a repo keeps them elsewhere, change
 the constants. Never delete a rule to get green.
 
 ## What it enforces
@@ -31,6 +31,7 @@ the constants. Never delete a rule to get green.
 | `local/no-physical-direction` | logical utilities only — `pl-4` fails with "use `ps-4`"; covers `md:`, `hover:`, `-ml-2`, `pl-4!` |
 | `local/no-raw-colors` | token colours only — hex values, `text-[#123456]`, and palette classes like `bg-blue-500` or `text-white` fail outside `src/components/ui/` |
 | `no-restricted-syntax` | no native `<select>`, `<progress>`, `<details>`, or checkbox/radio/date/time/file/range/color inputs outside `src/components/ui/`; the message names the shadcn replacement |
+| `local/list-state-in-address` | a screen's search, filters, sort, dates, tab and page never in `useState` or `useReducer`; `src/components/ui/` and overlay files (`*dialog*`, `*sheet*`, `*picker*`…) may hold their own |
 | `i18next/no-literal-string` | no hardcoded text in JSX (tests and config files exempt) |
 | `no-restricted-globals` / `no-restricted-properties` | `fetch` only inside the API layer |
 | `boundaries/dependencies` | a feature never imports another feature — shared code moves to `src/components` or `src/lib` |
@@ -39,6 +40,8 @@ the constants. Never delete a rule to get green.
 
 **Known limits:** a class string stored in a plain variable before it reaches `className` or `cn()`
 isn't checked; in style objects only hex is banned, since tokens use `hsl(var(--x))`.
+`list-state-in-address` goes by the state's name, so an unusual one passes it; the `AddressField` type
+and the runtime check ([guards.md](guards.md)) catch those.
 
 ## An existing repo
 

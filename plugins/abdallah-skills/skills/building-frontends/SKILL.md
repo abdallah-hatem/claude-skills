@@ -115,6 +115,13 @@ even when everything fits on one page. A bar that hides itself when the list fit
 pagination look missing on every demo and early dataset. Lists reordered by drag (featured,
 FAQ) are the exception: they need the whole list.
 
+**What narrows a screen lives in its address** — the search, each filter, the sort, the dates, the
+open tab, the page. A refresh, Back from a record, and a link sent to someone else all show the same
+screen. Every screen goes through the one shared hook, `useAddressState`
+([address-state.ts](address-state.ts)), and the shared controls take only the field it makes, so a
+value held in `useState` does not compile. Inside a dialog, sheet or picker, state is right: closing
+it ends it. See [ui-patterns.md](ui-patterns.md#what-narrows-a-screen-lives-in-its-address).
+
 **No control that re-queries a list ever moves the viewport** — pagination, search, sort,
 filter, page size, tab switches, "load more". The user is looking at the rows; jumping to the
 top of the page means scrolling back down to see what they just asked for, and the control
@@ -244,8 +251,8 @@ absent for a role without them).
 
 ## Wiring to an API
 
-- **Use the API's filters, search, paging and totals.** Filter state lives in the URL and the
-  server fetches with it. Never filter, search or sum paged data in the browser, and never ship a
+- **Use the API's filters, search, paging and totals.** The address holds them and the API answers
+  them. Never filter, search or sum paged data in the browser, and never ship a
   shortcut known to be wrong as a "for now" or a caveat — fix it, or stop and ask. A promo
   redemptions table once totalled the first 100 rows client-side and passed review only because
   the test promo had two rows.
@@ -377,6 +384,8 @@ pull-to-refresh, status bar colour. Test it on a real phone.
 
 - A component changed without updating its skeleton, or no spec that compares them
 - A filtered list with no one-click "Clear filters"
+- A search, filter, sort, date range, tab or page number in `useState` — gone on a refresh and on the
+  way back from a record
 - Paging that leaves the user at the bottom of the new page instead of the top of the list
 - A table or list that shows a person or record by name without linking to its page
 - An edit form whose Save is enabled before anything changed

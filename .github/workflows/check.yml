@@ -7,8 +7,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the rules are compared with how they were before this push
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: node --test scripts/*.test.mjs
-      - run: node scripts/check-skills.mjs
+      - name: every rule has a guard, or a reason
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # a new branch, or one pushed over, has nothing usable before it: compare with the commit under it
+          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=HEAD^
+          node scripts/check-skills.mjs --base "$BEFORE"
+
+  # The skill's own files, in a small app: a screen that keeps its filters, and one that loses them.
+  list-state:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tests/list-state
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/list-state/package-lock.json
+      - run: npm ci
+      - run: npm run take
+      - run: npm run typecheck
+      - run: npm run guards
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
